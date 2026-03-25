@@ -1,65 +1,306 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import {
+  Database,
+  BarChart3,
+  LayoutDashboard,
+  Upload,
+  Plus,
+  ChevronRight,
+  FileSpreadsheet,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useDatasetStore } from '@/stores/dataset-store';
+import { useChartStore } from '@/stores/chart-store';
+import { useDashboardStore } from '@/stores/dashboard-store';
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 },
+  },
+};
+
+const item = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.2 } },
+};
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export default function HomePage() {
+  const datasets = useDatasetStore((s) => s.datasets);
+  const charts = useChartStore((s) => s.charts);
+  const dashboards = useDashboardStore((s) => s.dashboards);
+
+  const recentDatasets = [...datasets]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
+
+  const recentDashboards = [...dashboards]
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .slice(0, 5);
+
+  const isEmpty = datasets.length === 0 && charts.length === 0 && dashboards.length === 0;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <motion.div
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="max-w-4xl mx-auto space-y-8"
+    >
+      {/* Welcome */}
+      <motion.div variants={item}>
+        <h1
+          className="text-2xl font-semibold"
+          style={{ color: 'var(--color-text-primary)' }}
+        >
+          Welcome to DataVis
+        </h1>
+        <p
+          className="mt-1 text-sm"
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
+          Upload spreadsheet data, build charts, and create dashboards.
+        </p>
+      </motion.div>
+
+      {/* Quick actions */}
+      <motion.div variants={item} className="flex gap-3">
+        <Link href="/datasets">
+          <Button variant="primary" size="md">
+            <Upload size={14} />
+            Upload Dataset
+          </Button>
+        </Link>
+        <Link href="/charts/new">
+          <Button variant="outline" size="md">
+            <Plus size={14} />
+            New Chart
+          </Button>
+        </Link>
+      </motion.div>
+
+      {/* Stats grid */}
+      <motion.div variants={item} className="grid grid-cols-3 gap-4">
+        <StatCard
+          icon={<Database size={18} />}
+          label="Datasets"
+          count={datasets.length}
+          href="/datasets"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+        <StatCard
+          icon={<BarChart3 size={18} />}
+          label="Charts"
+          count={charts.length}
+          href="/charts"
+        />
+        <StatCard
+          icon={<LayoutDashboard size={18} />}
+          label="Dashboards"
+          count={dashboards.length}
+          href="/dashboards"
+        />
+      </motion.div>
+
+      {/* Recent datasets */}
+      {recentDatasets.length > 0 && (
+        <motion.div variants={item}>
+          <div className="flex items-center justify-between mb-3">
+            <h2
+              className="text-sm font-medium"
+              style={{ color: 'var(--color-text-secondary)' }}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              Recent Datasets
+            </h2>
+            <Link href="/datasets">
+              <Button variant="ghost" size="sm">
+                View all
+                <ChevronRight size={12} />
+              </Button>
+            </Link>
+          </div>
+          <div className="space-y-1">
+            {recentDatasets.map((ds) => (
+              <Link
+                key={ds.id}
+                href={`/datasets/${ds.id}`}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors duration-150"
+                style={{ color: 'var(--color-text-primary)' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--color-bg-hover)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <FileSpreadsheet
+                  size={14}
+                  style={{ color: 'var(--color-text-tertiary)' }}
+                  className="shrink-0"
+                />
+                <span className="truncate flex-1">{ds.name}</span>
+                <span
+                  className="text-xs shrink-0"
+                  style={{
+                    color: 'var(--color-text-tertiary)',
+                    fontFamily: 'var(--font-jetbrains-mono)',
+                  }}
+                >
+                  {ds.rowCount} rows
+                </span>
+                <span
+                  className="text-xs shrink-0"
+                  style={{ color: 'var(--color-text-tertiary)' }}
+                >
+                  {formatDate(ds.createdAt)}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Recent dashboards */}
+      {recentDashboards.length > 0 && (
+        <motion.div variants={item}>
+          <div className="flex items-center justify-between mb-3">
+            <h2
+              className="text-sm font-medium"
+              style={{ color: 'var(--color-text-secondary)' }}
             >
-              Learning
-            </a>{" "}
-            center.
+              Recent Dashboards
+            </h2>
+            <Link href="/dashboards">
+              <Button variant="ghost" size="sm">
+                View all
+                <ChevronRight size={12} />
+              </Button>
+            </Link>
+          </div>
+          <div className="space-y-1">
+            {recentDashboards.map((d) => (
+              <Link
+                key={d.id}
+                href={`/dashboards/${d.id}`}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors duration-150"
+                style={{ color: 'var(--color-text-primary)' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--color-bg-hover)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <LayoutDashboard
+                  size={14}
+                  style={{ color: 'var(--color-text-tertiary)' }}
+                  className="shrink-0"
+                />
+                <span className="truncate flex-1">{d.name}</span>
+                <span
+                  className="text-xs shrink-0"
+                  style={{ color: 'var(--color-text-tertiary)' }}
+                >
+                  {d.layout.items.length} charts
+                </span>
+                <span
+                  className="text-xs shrink-0"
+                  style={{ color: 'var(--color-text-tertiary)' }}
+                >
+                  {formatDate(d.updatedAt)}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Empty state */}
+      {isEmpty && (
+        <motion.div
+          variants={item}
+          className="flex flex-col items-center justify-center py-16 rounded-lg border border-dashed"
+          style={{ borderColor: 'var(--color-border-default)' }}
+        >
+          <Database
+            size={32}
+            className="mb-3"
+            style={{ color: 'var(--color-text-tertiary)' }}
+          />
+          <p
+            className="text-sm"
+            style={{ color: 'var(--color-text-secondary)' }}
+          >
+            No data yet. Upload a dataset to get started.
           </p>
+          <Link href="/datasets" className="mt-4">
+            <Button variant="primary" size="sm">
+              <Upload size={14} />
+              Upload Dataset
+            </Button>
+          </Link>
+        </motion.div>
+      )}
+    </motion.div>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  count,
+  href,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  count: number;
+  href: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors duration-150"
+      style={{
+        backgroundColor: 'var(--color-bg-surface)',
+        borderColor: 'var(--color-border-subtle)',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.borderColor = 'var(--color-border-default)';
+        e.currentTarget.style.backgroundColor = 'var(--color-bg-elevated)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = 'var(--color-border-subtle)';
+        e.currentTarget.style.backgroundColor = 'var(--color-bg-surface)';
+      }}
+    >
+      <div style={{ color: '#5E6AD2' }}>{icon}</div>
+      <div>
+        <div
+          className="text-lg font-semibold"
+          style={{
+            color: 'var(--color-text-primary)',
+            fontFamily: 'var(--font-jetbrains-mono)',
+          }}
+        >
+          {count}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div
+          className="text-xs"
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
+          {label}
         </div>
-      </main>
-    </div>
+      </div>
+    </Link>
   );
 }
